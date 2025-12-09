@@ -44,3 +44,6 @@ Shaders are automatically compiled to `bin/shaders/` during build.
 - RAII wrapper handles cleanup automatically
 - 2 frames in flight for optimal GPU utilization
 - Window resize not currently handled
+
+
+Mostly vibe-coded with Claude Sonnet 4.5
