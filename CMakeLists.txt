@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(VulkanTriangle VERSION 1.0 LANGUAGES CXX)
+project(VulkanCube VERSION 1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -54,6 +54,22 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(vma)
 
+# Fetch stb (for image loading)
+FetchContent_Declare(
+    stb
+    GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG master
+)
+FetchContent_MakeAvailable(stb)
+
+# Fetch GLM (Mathematics)
+FetchContent_Declare(
+    glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG 1.0.1
+)
+FetchContent_MakeAvailable(glm)
+
 # Create executable
 add_executable(${PROJECT_NAME} 
     main.cpp
@@ -66,11 +82,13 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     vk-bootstrap::vk-bootstrap
     GPUOpen::VulkanMemoryAllocator
     Vulkan::Vulkan
+    glm::glm
 )
 
 # Include directories
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${Vulkan_INCLUDE_DIRS}
+    ${stb_SOURCE_DIR}
 )
 
 # Compile shaders
@@ -129,14 +147,22 @@ function(add_shader TARGET SHADER)
 endfunction()
 
 # Add shaders
-add_shader(${PROJECT_NAME} triangle.vert)
-add_shader(${PROJECT_NAME} triangle.frag)
+add_shader(${PROJECT_NAME} cube.vert)
+add_shader(${PROJECT_NAME} cube.frag)
+
+# Copy texture to binary directory
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/block.png ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/block.png COPYONLY)
+
+# For MSVC, copy to config-specific directories
+if(MSVC)
+    foreach(CONFIG ${CMAKE_CONFIGURATION_TYPES})
+        configure_file(${CMAKE_CURRENT_SOURCE_DIR}/block.png ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${CONFIG}/block.png COPYONLY)
+    endforeach()
+endif()
 
 # Platform-specific settings
 if(WIN32)
-    # Windows: Keep console window (remove WIN32_EXECUTABLE for now)
-    # Once working, you can uncomment the line below to hide console in Release
-    # set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
+    # Windows: Keep console window for debugging
 elseif(UNIX AND NOT APPLE)
     # Linux: Link additional libraries
     target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -154,7 +180,7 @@ endif()
 
 # Print configuration info
 message(STATUS "==========================================")
-message(STATUS "Vulkan Triangle Configuration")
+message(STATUS "Vulkan Cube Configuration")
 message(STATUS "==========================================")
 message(STATUS "Vulkan SDK: ${Vulkan_INCLUDE_DIRS}")
 message(STATUS "glslc: ${GLSLC}")
@@ -165,3 +191,4 @@ message(STATUS "==========================================")
 # Installation (optional)
 install(TARGETS ${PROJECT_NAME} DESTINATION bin)
 install(DIRECTORY ${SHADER_BINARY_DIR} DESTINATION bin)
+install(FILES block.png DESTINATION bin)
